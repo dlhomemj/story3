@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>디지털 도서관 - 김미진 선생님의 홍길동전</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #1a237e;
+            --accent-color: #fb8c00;
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+            --text-main: #333333;
+            --text-light: #666666;
+            --radius-main: 16px;
+            --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.05);
+            --chat-bg: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+        }
+
+        /* Header */
+        header {
+            background-color: var(--card-bg);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: var(--primary-color);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo span {
+            color: var(--accent-color);
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 2rem;
+        }
+
+        nav a {
+            text-decoration: none;
+            color: var(--text-main);
+            font-weight: 700;
+            transition: color 0.3s;
+        }
+
+        nav a:hover {
+            color: var(--primary-color);
+        }
+
+        /* Hero Section */
+        .hero {
+            max-width: 1200px;
+            margin: 3rem auto;
+            padding: 0 2rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+        }
+
+        .hero-text h1 {
+            font-size: 3.5rem;
+            font-weight: 900;
+            line-height: 1.2;
+            color: var(--primary-color);
+            margin-bottom: 1.5rem;
+        }
+
+        .hero-text p {
+            font-size: 1.2rem;
+            color: var(--text-light);
+            margin-bottom: 2rem;
+        }
+
+        .hero-img img {
+            width: 100%;
+            border-radius: var(--radius-main);
+            box-shadow: var(--shadow-soft);
+            transition: transform 0.5s ease;
+        }
+
+        .hero-img:hover img {
+            transform: translateY(-10px);
+        }
+
+        /* Section Container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto 5rem;
+            padding: 0 2rem;
+        }
+
+        .section-title {
+            font-size: 2rem;
+            font-weight: 900;
+            color: var(--primary-color);
+            margin-bottom: 2rem;
+            text-align: center;
+            position: relative;
+            display: block;
+        }
+
+        .section-title::after {
+            content: '';
+            display: block;
+            width: 60px;
+            height: 4px;
+            background: var(--accent-color);
+            margin: 0.5rem auto 0;
+            border-radius: 2px;
+        }
+
+        /* Graph Visualization */
+        #network-container {
+            width: 100%;
+            height: 600px;
+            background: linear-gradient(180deg, #ffffff 0%, #f3f6f9 100%);
+            border-radius: var(--radius-main);
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.02), var(--shadow-soft);
+            border: 1px solid #e1e4e8;
+        }
+
+        /* Chatbot Interface */
+        .chatbot-toggler {
+            position: fixed;
+            bottom: 30px;
+            right: 35px;
+            height: 60px;
+            width: 60px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+        }
+
+        .chatbot-toggler span {
+            color: #fff;
+            font-size: 1.8rem;
+            position: absolute;
+        }
+
+        .chatbot-toggler:hover {
+            transform: scale(1.1);
+        }
+
+        .chatbot {
+            position: fixed;
+            right: 35px;
+            bottom: 100px;
+            width: 400px;
+            background: var(--chat-bg);
+            border-radius: 15px;
+            overflow: hidden;
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.5);
+            transform-origin: bottom right;
+            box-shadow: 0 0 128px 0 rgba(0, 0, 0, 0.1),
+                0 32px 64px -48px rgba(0, 0, 0, 0.5);
+            transition: all 0.1s ease;
+            z-index: 1000;
+            border: 1px solid #ddd;
+        }
+
+        body.show-chatbot .chatbot {
+            opacity: 1;
+            pointer-events: auto;
+            transform: scale(1);
+        }
+
+        .chatbot header {
+            background: var(--primary-color);
+            padding: 16px 0;
+            position: relative;
+            text-align: center;
+            color: #fff;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .chatbot header h2 {
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+
+        .chatbot .chatbox {
+            overflow-y: auto;
+            height: 400px;
+            padding: 30px 20px 70px;
+            background: #f9f9f9;
+        }
+
+        .chatbox .chat {
+            display: flex;
+            list-style: none;
+        }
+
+        .chatbox .outgoing {
+            margin: 20px 0;
+            justify-content: flex-end;
+        }
+
+        .chatbox .incoming span {
+            width: 32px;
+            height: 32px;
+            color: #fff;
+            cursor: default;
+            text-align: center;
+            line-height: 32px;
+            align-self: flex-end;
+            background: var(--accent-color);
+            border-radius: 4px;
+            margin: 0 10px 7px 0;
+            font-size: 1.2rem;
+        }
+
+        .chatbox .chat p {
+            white-space: pre-wrap;
+            padding: 12px 16px;
+            border-radius: 10px 10px 0 10px;
+            max-width: 75%;
+            color: #fff;
+            font-size: 0.95rem;
+            background: var(--primary-color);
+        }
+
+        .chatbox .incoming p {
+            border-radius: 10px 10px 10px 0;
+            color: #000;
+            background: #f2f2f2;
+            border: 1px solid #e0e0e0;
+        }
+
+        .chatbot .chat-input {
+            display: flex;
+            gap: 5px;
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            background: #fff;
+            padding: 10px 20px;
+            border-top: 1px solid #ddd;
+        }
+
+        .chat-input textarea {
+            height: 45px;
+            width: 100%;
+            border: none;
+            outline: none;
+            resize: none;
+            max-height: 180px;
+            padding: 12px 15px 12px 0;
+            font-size: 0.95rem;
+            font-family: inherit;
+        }
+
+        .chat-input span {
+            align-self: flex-end;
+            color: var(--primary-color);
+            cursor: pointer;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            font-size: 1.3rem;
+            font-weight: bold;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 2rem;
+            background: var(--card-bg);
+            color: var(--text-light);
+            margin-top: 4rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <a href="#" class="logo">디지털<span>도서관</span></a>
+        <nav>
+            <ul>
+                <li><a href="#graph-section">지식 그래프</a></li>
+                <li><a href="#" onclick="document.body.classList.toggle('show-chatbot');">AI 챗봇 질문하기</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <!-- Welcome Hero -->
+        <section class="hero">
+            <div class="hero-text">
+                <h1>김미진 선생님의 홍길동전<br><span>지식 탐험</span></h1>
+                <p>아래의 지식 그래프를 살펴보고,<br>궁금한 점이 있다면 AI 챗봇에게 물어보세요!</p>
+                <button onclick="document.body.classList.toggle('show-chatbot');"
+                    style="padding: 1rem 2rem; background: var(--accent-color); border:none; color:white; border-radius: 30px; font-weight:bold; font-size:1.1rem; cursor:pointer;">
+                    챗봇에게 질문하기
+                </button>
+            </div>
+            <div class="hero-img">
+                <img src="./hong_gildong_cover.png" alt="홍길동전 일러스트">
+            </div>
+        </section>
+
+        <!-- Graph Section -->
+        <section class="container" id="graph-section">
+            <h2 class="section-title">이야기 지식 그래프</h2>
+            <p style="text-align:center; margin-bottom: 2rem; color: var(--text-light);">
+                이야기 속 인물과 사건들이 어떻게 연결되어 있는지 한눈에 살펴보세요.
+            </p>
+            <div id="network-container"></div>
+        </section>
+
+    </main>
+
+    <!-- Chatbot Widget -->
+    <button class="chatbot-toggler" onclick="document.body.classList.toggle('show-chatbot')">
+        <span>💬</span>
+    </button>
+
+    <div class="chatbot">
+        <header>
+            <h2>김미진 선생님의 홍길동전 AI</h2>
+            <span style="position: absolute; right: 20px; top: 50%; transform: translateY(-50%); cursor: pointer;"
+                onclick="document.body.classList.remove('show-chatbot')">✕</span>
+        </header>
+        <ul class="chatbox" id="chatbox">
+            <li class="chat incoming">
+                <span>�</span>
+                <p>안녕! 나는 홍길동전 지식 챗봇이야.<br>그래프를 보다가 궁금한 게 생기면 뭐든 물어봐!<br>예: "길동이가 집을 나간 이유는?"</p>
+            </li>
+        </ul>
+        <div class="chat-input">
+            <textarea placeholder="질문을 입력하세요..." id="user-input" required></textarea>
+            <span id="send-btn">전송</span>
+        </div>
+    </div>
+
+    <footer>
+        <p>© 2026 경남교육청 디지털 도서관. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // --- Graph Visualization (Vis.js) ---
+        // Styled Nodes with Groups
+        const nodes = new vis.DataSet([
+            { id: 1, label: '김미진 선생님의\n홍길동전', group: 'main' },
+            { id: 2, label: '홍길동\n(주인공)', group: 'person' },
+            { id: 3, label: '허균\n(저자)', group: 'person' },
+            { id: 4, label: '신분 차별\n(갈등)', group: 'event' },
+            { id: 5, label: '율도국 건국\n(결말)', group: 'event' },
+            { id: 6, label: '평등과 정의\n(교훈)', group: 'moral' }
+        ]);
+
+        // Edges with Korean Labels
+        const edges = new vis.DataSet([
+            { from: 1, to: 2, label: '등장인물' },
+            { from: 1, to: 3, label: '지은이' },
+            { from: 1, to: 4, label: '주요 사건' },
+            { from: 1, to: 5, label: '주요 사건' },
+            { from: 1, to: 6, label: '교훈' },
+            { from: 4, to: 2, label: '겪음', dashes: true, color: { color: '#ff8a65' } },
+            { from: 5, to: 2, label: '건국함', dashes: true, color: { color: '#ff8a65' } },
+            { from: 3, to: 1, label: '집필함', dashes: true }
+        ]);
+
+        const container = document.getElementById('network-container');
+        const data = { nodes: nodes, edges: edges };
+        const options = {
+            nodes: {
+                font: { face: 'Noto Sans KR', size: 16, strokeWidth: 5, strokeColor: '#ffffff' },
+                shadow: { enabled: true, color: 'rgba(0,0,0,0.1)', size: 10, x: 5, y: 5 },
+                borderWidth: 2
+            },
+            groups: {
+                main: {
+                    shape: 'hexagon',
+                    color: { background: '#1a237e', border: '#000051' },
+                    font: { color: 'white', size: 24 }
+                },
+                person: {
+                    shape: 'dot',
+                    size: 25,
+                    color: { background: '#fb8c00', border: '#c25e00' },
+                    font: { size: 18 }
+                },
+                event: {
+                    shape: 'box',
+                    color: { background: '#ffffff', border: '#e53935' },
+                    font: { color: '#e53935' },
+                    shapeProperties: { borderRadius: 6 }
+                },
+                moral: {
+                    shape: 'diamond',
+                    size: 20,
+                    color: { background: '#43a047', border: '#1b5e20' },
+                    font: { color: 'white' }
+                }
+            },
+            edges: {
+                font: { align: 'middle', size: 12, strokeWidth: 3, strokeColor: '#ffffff', color: '#555' },
+                color: { color: '#b0bec5', highlight: '#1a237e' },
+                smooth: { type: 'curvedCW', roundness: 0.2 },
+                width: 2,
+                arrows: { to: { enabled: true, scaleFactor: 0.5 } }
+            },
+            physics: {
+                forceAtlas2Based: {
+                    gravitationalConstant: -100,
+                    centralGravity: 0.02,
+                    springLength: 200,
+                    springConstant: 0.1
+                },
+                maxVelocity: 50,
+                solver: 'forceAtlas2Based',
+                stabilization: { iterations: 200 }
+            },
+            interaction: {
+                hover: true,
+                tooltipDelay: 200,
+                zoomView: false
+            }
+        };
+        const network = new vis.Network(container, data, options);
+
+
+        // --- Chatbot Logic ---
+        const chatbox = document.getElementById("chatbox");
+        const chatInput = document.getElementById("user-input");
+        const sendBtn = document.getElementById("send-btn");
+
+        // Knowledge Base (Rule-based simple matching)
+        const knowledgeBase = [
+            {
+                keywords: ['이유', '왜', '집'],
+                answer: "길동이는 아버지를 아버지라 부르지 못하고 형을 형이라 부르지 못하는 '서자'라는 신분적 차별 때문에 집을 떠나게 되었습니다."
+            },
+            {
+                keywords: ['누구', '홍길동'],
+                answer: "홍길동은 비범한 재능과 도술 실력을 가졌지만, 신분 제도의 모순 속에서 고뇌했던 주인공입니다. 나중에는 활빈당을 이끌고 율도국을 세우게 됩니다."
+            },
+            {
+                keywords: ['허균', '저자', '지은이'],
+                answer: "이 소설은 '허균'이 지었습니다. 그는 당시 조선 사회의 불합리한 신분 제도를 비판하고자 이 이야기를 썼다고 알려져 있습니다."
+            },
+            {
+                keywords: ['율도국', '나라'],
+                answer: "율도국은 홍길동이 세운 이상적인 나라입니다. 차별 없이 누구나 능력에 따라 대우받는 평등한 세상을 상징합니다."
+            },
+            {
+                keywords: ['교훈', '주제', '배울점'],
+                answer: "이 이야기의 교훈은 '모든 사람은 신분에 상관없이 평등하며, 정의로운 사회를 만들어야 한다'는 것입니다."
+            },
+            {
+                keywords: ['안녕', '반가워'],
+                answer: "안녕! 홍길동전에 대해 궁금한 게 있니?"
+            }
+        ];
+
+        const createChatLi = (message, className) => {
+            const chatLi = document.createElement("li");
+            chatLi.classList.add("chat", className);
+            let chatContent = className === "outgoing"
+                ? `<p>${message}</p>`
+                : `<span>🤖</span><p>${message}</p>`;
+            chatLi.innerHTML = chatContent;
+            return chatLi;
+        }
+
+        const generateResponse = (userMessage) => {
+            // Normalize
+            const msg = userMessage.trim();
+
+            // Find best match
+            let bestMatch = null;
+            let maxScore = 0;
+
+            knowledgeBase.forEach(item => {
+                let score = 0;
+                item.keywords.forEach(keyword => {
+                    if (msg.includes(keyword)) score++;
+                });
+
+                if (score > maxScore) {
+                    maxScore = score;
+                    bestMatch = item.answer;
+                }
+            });
+
+            const responseText = bestMatch || "미안해, 그 부분은 잘 모르겠어. '집을 나간 이유', '홍길동은 누구', '율도국' 같은 키워드로 질문해 줄래?";
+
+            return responseText;
+        }
+
+        const handleChat = () => {
+            const userMessage = chatInput.value.trim();
+            if (!userMessage) return;
+
+            // Add User Message
+            chatbox.appendChild(createChatLi(userMessage, "outgoing"));
+            chatbox.scrollTo(0, chatbox.scrollHeight);
+            chatInput.value = "";
+
+            // Simulate delay for thinking
+            setTimeout(() => {
+                const response = generateResponse(userMessage);
+                chatbox.appendChild(createChatLi(response, "incoming"));
+                chatbox.scrollTo(0, chatbox.scrollHeight);
+            }, 600);
+        }
+
+        sendBtn.addEventListener("click", handleChat);
+        chatInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                handleChat();
+            }
+        });
+    </script>
+</body>
+
+</html>

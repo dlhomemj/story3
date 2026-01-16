@@ -1,0 +1,39 @@
+@prefix ex: <http://example.org/fable/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# 이야기
+ex:HongGildongJeon
+    rdf:type ex:Story ;
+    rdfs:label "홍길동전"@ko ;
+    ex:hasCharacter ex:HongGildong , ex:HeoGyun ;
+    ex:hasEvent ex:SocialDiscrimination , ex:FoundingYuldo ;
+    ex:hasMoral ex:EqualityAndJustice .
+
+# 등장인물
+ex:HongGildong
+    rdf:type ex:Character ;
+    rdfs:label "홍길동"@ko ;
+    ex:hasTrait "비범한 재능을 가졌으나 신분 차별을 겪음"@ko .
+
+ex:HeoGyun
+    rdf:type ex:Character ;
+    rdfs:label "허균"@ko ;
+    ex:hasTrait "홍길동의 아버지로 신분 질서 속 인물"@ko .
+
+# 사건
+ex:SocialDiscrimination
+    rdf:type ex:Event ;
+    rdfs:label "신분 차별로 인한 갈등"@ko ;
+    ex:participant ex:HongGildong .
+
+ex:FoundingYuldo
+    rdf:type ex:Event ;
+    rdfs:label "율도국 건국"@ko ;
+    ex:participant ex:HongGildong ;
+    ex:leader ex:HongGildong .
+
+# 교훈
+ex:EqualityAndJustice
+    rdf:type ex:Moral ;
+    rdfs:label "모든 사람은 능력에 따라 존중받아야 한다"@ko .
